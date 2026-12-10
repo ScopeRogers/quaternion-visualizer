@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Maths Intuitionist — Quaternions</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #ffffff; color: #0f172a; display: flex; flex-direction: column; min-height: 100vh; }
+    header { padding: 14px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .hero { max-width: 600px; margin: auto; text-align: center; padding: 40px 20px; }
+    .hero p { color: #475569; line-height: 1.6; margin-bottom: 24px; }
+    .workspace { display: grid; grid-template-columns: 260px 1fr 300px; gap: 16px; padding: 18px 24px; flex: 1; max-width: 1320px; width: 100%; margin: 0 auto; }
+    @media (max-width: 900px) { .workspace { grid-template-columns: 1fr; } }
+    .win-left { background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .win-middle { background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; display: flex; align-items: center; justify-content: center; position: relative; min-height: 380px; }
+    .win-right { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .readout { background: #ffffff; padding: 10px; border-radius: 8px; font-family: monospace; font-weight: 700; border: 1px solid #cbd5e1; }
+    .more-box { background: #ffffff; border-left: 3px solid #2563eb; padding: 10px; border-radius: 6px; font-size: 0.88rem; color: #334155; line-height: 1.5; }
+    .bottom-bar { border-top: 1px solid #e2e8f0; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    button { background: #2563eb; color: #ffffff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    input[type="range"] { width: 100%; cursor: pointer; }
+    .hidden { display: none !important; }
+    .blue { color: #2563eb; } .red { color: #e11d48; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <strong>The Maths Intuitionist</strong>
+    <span id="step-badge">Welcome</span>
+  </header>
+  <!-- WELCOME SCREEN -->
+  <section id="welcome-screen" class="hero">
+    <h1>Quaternions Built From Intuition</h1>
+    <p>Start with simple (x, y) coordinates, see why <strong>i</strong> sits at the top, and build up to 3D cup rotations step by step.</p>
+    <button id="btn-start">Get Started &rarr;</button>
+  </section>
+
+  <!-- 3-WINDOW LEARNING WORKSPACE -->
+   <!-- 3-WINDOW LEARNING WORKSPACE -->
+  <main id="workspace" class="workspace hidden">
+    <!-- LEFT WINDOW: DARKER GRAY CONTROLS -->
+    <aside class="win-left">
+      <strong style="font-size:0.8rem; color:#475569; text-transform:uppercase;">Live Values &amp; Controls</strong>
+
+      <!-- Step 1 Controls -->
+      <div id="ctrl-1">
+        <div class="readout">
+          <span class="blue">a</span> = <span id="read-a">1.00</span><br/>
+          <span class="red">b</span> = <span id="read-b">1.00</span><br/>
+          z = <span class="blue" id="read-za">1.00</span> + <span class="red" id="read-zb">1.00</span>i
+        </div>
+        <div style="margin-top:12px;">
+          <label>Adjust <span class="blue">a</span>:</label>
+          <input type="range" id="in-a" min="-2" max="2" step="0.1" value="1" />
+          <label>Adjust <span class="red">b</span>:</label>
+          <input type="range" id="in-b" min="-2" max="2" step="0.1" value="1" />
+        </div>
+      </div>
+
+      <!-- Step 2 Controls -->
+      <div id="ctrl-2" class="hidden">
+        <div class="readout">
+          &theta; = <span id="read-deg2">45°</span><br/>
+          <span class="blue">cos(&theta;)</span> = <span id="read-cos2">0.71</span><br/>
+          <span class="red">sin(&theta;)</span> = <span id="read-sin2">0.71</span>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Angle (&theta;):</label>
+          <input type="range" id="in-deg2" min="0" max="360" value="45" />
+        </div>
+      </div>
+
+      <!-- Step 3 Controls -->
+      <div id="ctrl-3" class="hidden">
+        <div class="readout">
+          Cup Rotation (&theta;) = <span id="read-deg3">60°</span><br/>
+          <div id="read-split3" class="hidden" style="margin-top:6px; padding-top:6px; border-top:1px solid #e2e8f0;">
+            <span class="red">Inward Angle</span> = <span id="read-in3">60°</span><br/>
+            <span class="blue">Outward Angle</span> = <span id="read-out3">60°</span>
+          </div>
+          <div id="read-merge3" class="hidden" style="margin-top:6px; padding-top:6px; border-top:1px solid #e2e8f0;">
+            Combined (2&theta;) = <span style="color:#059669;" id="read-sum3">120°</span><br/>
+            Formula (&theta;/2) = <span class="blue" id="read-half3">30.0°</span>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Rotate Cup (&theta; up to 360°):</label>
+          <input type="range" id="in-deg3" min="0" max="360" value="60" />
+          <button id="btn-sub3" style="width:100%; margin-top:10px;">Next: Split the Two Sides &rarr;</button>
+          <button class="secondary hidden" id="btn-reset3" style="width:100%; margin-top:6px;">Reset Step 3</button>
+        </div>
+      </div>
+
+      <!-- Step 4 Controls -->
+            <!-- Step 4 Controls: Always-Visible Formula + Sliders -->
+      <div id="ctrl-4" class="hidden">
+        <div class="readout" style="font-size:0.86rem; line-height:1.7;">
+          <strong>Quaternion Formula:</strong><br/>
+          q = 
+          <span id="term-w" style="padding:2px 4px; border-radius:4px;">cos(&theta;/2)</span> + 
+          <span id="term-x" style="padding:2px 4px; border-radius:4px;">sin(&theta;/2)xi</span> + 
+          <span id="term-y" style="padding:2px 4px; border-radius:4px;">sin(&theta;/2)yj</span> + 
+          <span id="term-z" style="padding:2px 4px; border-radius:4px;">sin(&theta;/2)zk</span>
+          <hr style="border:none; border-top:1px solid #e2e8f0; margin:6px 0;" />
+          <strong>Target (Line A):</strong><br/>
+          q<sub>A</sub> = <span class="blue" id="read-qw">0.87</span> + <span style="color:#059669;" id="read-qx">0.29</span>i + <span style="color:#059669;" id="read-qy">0.29</span>j + <span style="color:#059669;" id="read-qz">0.29</span>k<br/>
+          <strong>Builder (Line B):</strong><br/>
+          q<sub>B</sub> = <span id="read-qb" style="color:#d97706;">0 + 0i + 0j + 0k</span>
+        </div>
+
+        <div id="sliders-target4" style="margin-top:10px; font-size:0.85rem;">
+          <label>Target Angle (&theta;): <strong id="read-deg4">60°</strong></label>
+          <input type="range" id="in-deg4" min="15" max="180" value="60" />
+
+          <label>Positive X (i): <span id="lbl-x4">0.6</span></label>
+          <input type="range" id="in-x4" min="0" max="1" step="0.1" value="0.6" />
+
+          <label>Positive Y (j): <span id="lbl-y4">0.6</span></label>
+          <input type="range" id="in-y4" min="0" max="1" step="0.1" value="0.6" />
+
+          <label>Positive Z (k): <span id="lbl-z4">0.6</span></label>
+          <input type="range" id="in-z4" min="0" max="1" step="0.1" value="0.6" />
+        </div>
+
+        <button id="btn-sub4" style="width:100%; margin-top:10px;">Lock Target &amp; Add cos(&theta;/2) &rarr;</button>
+        <button class="secondary hidden" id="btn-reset4" style="width:100%; margin-top:6px;">Reset Target Sliders</button>
+      </div>
+
+    </aside>
+
+    <!-- MIDDLE WINDOW: VISUAL CANVAS -->
+    <section class="win-middle">
+      <canvas id="grid-canvas" width="500" height="360" style="cursor:grab;"></canvas>
+    </section>
+
+    <!-- RIGHT WINDOW: EXPLANATION GUIDE -->
+    <aside class="win-right">
+      <strong style="font-size:0.8rem; color:#475569; text-transform:uppercase;">Explanation Guide</strong>
+
+      <!-- Step 1 Guide -->
+      <div id="guide-1">
+        <h3 style="margin:4px 0;">1. Why <span class="blue">a</span> + <span class="red">b</span>i?</h3>
+        <p style="font-size:0.93rem; color:#334155; line-height:1.5;">
+          Think of <strong>a</strong> and <strong>b</strong> as ordinary (x, y) inputs. Normal numbers sit on the horizontal line, and <strong>i</strong> sits at the top. Drag the blue dot in the middle window to see <strong>a</strong> and <strong>b</strong> change live!
+        </p>
+        <button class="secondary" id="btn-more-1" style="width:100%;">More Info +</button>
+        <div id="more-box-1" class="more-box hidden">
+          Attaching <strong>i</strong> prevents us from adding horizontal and vertical numbers together into one number—and multiplying by <strong>i</strong> rotates any arrow by 90°.
+        </div>
+      </div>
+
+      <!-- Step 2 Guide -->
+      <div id="guide-2" class="hidden">
+        <h3 style="margin:4px 0;">2. Why cos(&theta;) &amp; sin(&theta;)?</h3>
+        <p style="font-size:0.93rem; color:#334155; line-height:1.5;">
+          To rotate without stretching the line, we lock the dot onto a circle of radius 1. Now <span class="blue">a = cos(&theta;)</span> and <span class="red">b = sin(&theta;)</span>.
+        </p>
+        <button class="secondary" id="btn-more-2" style="width:100%;">More Info +</button>
+        <div id="more-box-2" class="more-box hidden">
+          Next up in Step 3: we place a dot outside the cup and see why 3D rotations double the angle (&theta; / 2)!
+        </div>
+      </div>
+
+      <!-- Step 3 Guide -->
+      <div id="guide-3" class="hidden">
+        <h3 style="margin:4px 0;" id="g3-title">3A. The Dot Outside the Cup</h3>
+        <p id="g3-text" style="font-size:0.93rem; color:#334155; line-height:1.5;">
+          Imagine looking straight down at a cup (the circle) with a dot attached just outside its rim. Drag <strong>&theta;</strong> to watch the dot follow the cup's rotation.
+        </p>
+        <button class="secondary" id="btn-more-3" style="width:100%;">More Info +</button>
+        <div id="more-box-3" class="more-box hidden">
+          Just like holding a mug and twisting your hand, a point on the outside rim turns through the exact same angle &theta; as the cup.
+        </div>
+      </div>
+
+      <!-- Step 4 Guide -->
+            <!-- Step 4 Guide -->
+      <div id="guide-4" class="hidden">
+        <h3 style="margin:4px 0;" id="g4-title">4. Set Your Target Angle (Line A)</h3>
+        <p id="g4-text" style="font-size:0.92rem; color:#334155; line-height:1.5;">
+          We are looking at the <strong>positive octant</strong> (+x, +y, +z) of a 3D sphere. Use the sliders on the left to set your <strong>Target Line A</strong> (blue).<br/><br/>
+          When ready, click the button on the left—a second <strong>Builder Line B</strong> (orange) will start at (0, 0, 0) and chase Line A as we turn on each piece of the formula!
+        </p>
+        <button class="secondary" id="btn-more-4" style="width:100%;">More Info +</button>
+        <div id="more-box-4" class="more-box hidden">
+          By locking into the positive octant, x, y, and z are all positive numbers between 0 and 1, making it easy to watch how each term pulls Line B through 3D space.
+        </div>
+
+        <!-- Visitor Feedback Wall (Unlocks at final step) -->
+        <div id="feedback-box" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid #cbd5e1;">
+          <strong style="font-size:0.88rem;">Did this help you understand?</strong>
+          <input type="text" id="fb-name" placeholder="Your name / grade / uni" style="width:100%; padding:7px; margin-top:6px; border:1px solid #cbd5e1; border-radius:6px;" />
+          <textarea id="fb-msg" rows="2" placeholder="What clicked for you?" style="width:100%; padding:7px; margin-top:6px; border:1px solid #cbd5e1; border-radius:6px; font-family:inherit;"></textarea>
+          <button id="btn-fb" style="width:100%; margin-top:6px; background:#059669;">Post Note</button>
+          <div id="fb-list" style="margin-top:8px; max-height:110px; overflow-y:auto; font-size:0.83rem;"></div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+
+  <footer id="bottom-bar" class="bottom-bar hidden">
+    <button class="secondary" id="btn-prev">&larr; Previous</button>
+    <button id="btn-next">Next Step &rarr;</button>
+  </footer>
+  <script>
+    let step = 0;
+    let a = 1.0, b = 1.0, deg2 = 45, deg3 = 60;
+    let subStep3 = 0; // 0 = dot outside, 1 = tangent line splits two angles, 2 = dot slides to center
+    let dotDistFactor = 1.18; // 1.18 = outside circle, 0.0 = dead center
+    let isDragging = false;
+
+    const canvas = document.getElementById('grid-canvas');
+    const ctx = canvas.getContext('2d');
+    const cx = canvas.width / 2, cy = canvas.height / 2, scale = 80;
+
+    // Navigation Buttons
+    document.getElementById('btn-start').addEventListener('click', () => setStep(1));
+    document.getElementById('btn-prev').addEventListener('click', () => { if (step > 1) setStep(step - 1); });
+    document.getElementById('btn-next').addEventListener('click', () => { if (step < 4) setStep(step + 1); });
+
+    // More Info Toggles
+    document.getElementById('btn-more-1').addEventListener('click', () => document.getElementById('more-box-1').classList.toggle('hidden'));
+    document.getElementById('btn-more-2').addEventListener('click', () => document.getElementById('more-box-2').classList.toggle('hidden'));
+    document.getElementById('btn-more-3').addEventListener('click', () => document.getElementById('more-box-3').classList.toggle('hidden'));
+
+    // Step 3 Sub-Stage Button (3A -> 3B -> 3C)
+    const btnSub3 = document.getElementById('btn-sub3');
+    const btnReset3 = document.getElementById('btn-reset3');
+
+    btnSub3.addEventListener('click', () => {
+      if (subStep3 === 0) {
+        subStep3 = 1;
+        document.getElementById('read-split3').classList.remove('hidden');
+        btnSub3.innerHTML = 'Next: Slide Dot to Center &rarr;';
+        btnReset3.classList.remove('hidden');
+        document.getElementById('g3-title').textContent = '3B. The Separating Line';
+        document.getElementById('g3-text').innerHTML =
+          'A clear line runs through the dot against the cup, splitting it into an <span class="red">inward angle</span> and an <span class="blue">outward angle</span>. Move <strong>&theta;</strong>—both sides turn by &theta;!';
+        render();
+      } else if (subStep3 === 1) {
+        subStep3 = 2;
+        btnSub3.classList.add('hidden');
+        document.getElementById('read-merge3').classList.remove('hidden');
+        document.getElementById('g3-title').textContent = '3C. Why We Divide by 2 (720° Rule)';
+        document.getElementById('g3-text').innerHTML =
+          'Watch the dot slide into the center! Once inside, the inward and outward angles are no longer separated—they <strong>add together (2&theta;)</strong>. A full 360° cup turn becomes <strong>720°</strong> inside the math, so the quaternion formula divides &theta; by 2 (<strong>&theta;/2</strong>) to match reality!';
+        document.getElementById('more-box-3').innerHTML =
+          'If a 360° physical turn gives 720° when both sides merge at the center, dividing by 2 (720° / 2 = 360°) brings the math back to 1-to-1 with the real cup.';
+        animateDotToCenter();
+      }
+    });
+
+    btnReset3.addEventListener('click', () => {
+      subStep3 = 0;
+      dotDistFactor = 1.18;
+      document.getElementById('read-split3').classList.add('hidden');
+      document.getElementById('read-merge3').classList.add('hidden');
+      btnSub3.classList.remove('hidden');
+      btnSub3.innerHTML = 'Next: Split the Two Sides &rarr;';
+      btnReset3.classList.add('hidden');
+      document.getElementById('g3-title').textContent = '3A. The Dot Outside the Cup';
+      document.getElementById('g3-text').innerHTML =
+        'Imagine looking straight down at a cup (the circle) with a dot attached just outside its rim. Drag <strong>&theta;</strong> to watch the dot follow the cup\'s rotation.';
+      render();
+    });
+
+    function animateDotToCenter() {
+      if (subStep3 !== 2) return;
+      if (dotDistFactor > 0.01) {
+        dotDistFactor -= 0.025;
+        if (dotDistFactor < 0) dotDistFactor = 0;
+        render();
+        requestAnimationFrame(animateDotToCenter);
+      } else {
+        dotDistFactor = 0;
+        render();
+      }
+    }
+
+    function setStep(newStep) {
+      step = newStep;
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+      document.getElementById('bottom-bar').classList.remove('hidden');
+      document.getElementById('step-badge').textContent = `Step ${step} of 3`;
+
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`ctrl-${i}`).classList.toggle('hidden', step !== i);
+        document.getElementById(`guide-${i}`).classList.toggle('hidden', step !== i);
+      }
+
+      document.getElementById('btn-prev').style.visibility = step === 1 ? 'hidden' : 'visible';
+      document.getElementById('btn-next').classList.toggle('hidden', step === 4);
+      render();
+    }
+
+    // Sliders & Direct Dragging
+    const inA = document.getElementById('in-a'), inB = document.getElementById('in-b');
+    const inDeg2 = document.getElementById('in-deg2'), inDeg3 = document.getElementById('in-deg3');
+
+    inA.addEventListener('input', () => { a = parseFloat(inA.value); render(); });
+    inB.addEventListener('input', () => { b = parseFloat(inB.value); render(); });
+    inDeg2.addEventListener('input', () => { deg2 = Number(inDeg2.value); render(); });
+    inDeg3.addEventListener('input', () => { deg3 = Number(inDeg3.value); render(); });
+
+    function handleDrag(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+      if (step === 1) {
+        a = Math.max(-2, Math.min(2, (mx - cx) / scale));
+        b = Math.max(-2, Math.min(2, (cy - my) / scale));
+        inA.value = a.toFixed(1);
+        inB.value = b.toFixed(1);
+      } else if (step === 2 || step === 3) {
+        let angle = Math.atan2(cy - my, mx - cx) * (180 / Math.PI);
+        if (angle < 0) angle += 360;
+        if (step === 2) { deg2 = Math.round(angle); inDeg2.value = deg2; }
+        if (step === 3) { deg3 = Math.round(angle); inDeg3.value = deg3; }
+      }
+      render();
+    }
+
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; handleDrag(e); });
+    window.addEventListener('mousemove', (e) => { if (isDragging) handleDrag(e); });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+	     // ================= STEP 4 CONTROLS & TARGET-VS-BUILDER LOGIC =================
+    let deg4 = 60, ax4 = 0.6, ay4 = 0.6, az4 = 0.6;
+    let subStep4 = 0; // 0 = set target, 1 = cos(theta/2), 2 = +sin*xi, 3 = +sin*yj, 4 = +sin*zk (locked!)
+
+    document.getElementById('btn-more-4').addEventListener('click', () => {
+      document.getElementById('more-box-4').classList.toggle('hidden');
+    });
+
+    function highlightTerm(activeId) {
+      ['term-w', 'term-x', 'term-y', 'term-z'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (id === activeId) {
+          el.style.background = '#fef08a';
+          el.style.borderBottom = '2.5px solid #d97706';
+          el.style.fontWeight = '700';
+        } else {
+          el.style.background = 'transparent';
+          el.style.borderBottom = 'none';
+          el.style.fontWeight = '400';
+        }
+      });
+    }
+
+    const btnSub4 = document.getElementById('btn-sub4');
+    const btnReset4 = document.getElementById('btn-reset4');
+
+    btnSub4.addEventListener('click', () => {
+      subStep4++;
+      document.getElementById('sliders-target4').classList.add('hidden');
+      btnReset4.classList.remove('hidden');
+
+      if (subStep4 === 1) {
+        highlightTerm('term-w');
+        btnSub4.innerHTML = 'Next: Add sin(&theta;/2)xi &rarr;';
+        document.getElementById('g4-title').textContent = '4A. Piece 1: cos(θ/2) (Scalar Anchor)';
+        document.getElementById('g4-text').innerHTML =
+          'Look at the highlighted <strong>cos(&theta;/2)</strong> on the left. Because there are no <em>i, j, k</em> directions yet, <strong>Builder Line B</strong> (orange) starts at (0, 0, 0) holding only the scalar weight.';
+      } else if (subStep4 === 2) {
+        highlightTerm('term-x');
+        btnSub4.innerHTML = 'Next: Add sin(&theta;/2)yj &rarr;';
+        document.getElementById('g4-title').textContent = '4B. Piece 2: + sin(θ/2)xi (X-Pull)';
+        document.getElementById('g4-text').innerHTML =
+          'Now we turn on the <strong>i (X-axis)</strong> piece! Watch how <strong>Line B</strong> pulls away from (0, 0, 0) along the X direction toward Target Line A.';
+      } else if (subStep4 === 3) {
+        highlightTerm('term-y');
+        btnSub4.innerHTML = 'Next: Add sin(&theta;/2)zk &rarr;';
+        document.getElementById('g4-title').textContent = '4C. Piece 3: + sin(θ/2)yj (Y-Pull)';
+        document.getElementById('g4-text').innerHTML =
+          'Now we add the <strong>j (Y-axis)</strong> piece! Line B swings upward in 3D, getting even closer to Target Line A.';
+      } else if (subStep4 === 4) {
+        highlightTerm('term-z');
+        btnSub4.classList.add('hidden');
+        document.getElementById('feedback-box').classList.remove('hidden');
+        document.getElementById('g4-title').textContent = '4D. Piece 4: + sin(θ/2)zk (Locked Onto Target!)';
+        document.getElementById('g4-text').innerHTML =
+          'With the final <strong>k (Z-axis)</strong> piece added, <strong>Builder Line B</strong> lands 100% on top of <strong>Target Line A</strong>! Every single symbol in the formula has now done its job.';
+      }
+      render();
+    });
+
+    btnReset4.addEventListener('click', () => {
+      subStep4 = 0;
+      highlightTerm(null);
+      document.getElementById('sliders-target4').classList.remove('hidden');
+      btnSub4.classList.remove('hidden');
+      btnSub4.innerHTML = 'Lock Target &amp; Add cos(&theta;/2) &rarr;';
+      btnReset4.classList.add('hidden');
+      document.getElementById('g4-title').textContent = '4. Set Your Target Angle (Line A)';
+      document.getElementById('g4-text').innerHTML =
+        'Use the sliders on the left to set your <strong>Target Line A</strong> (blue) inside the positive sphere octant, then click the button to watch Line B build up piece by piece.';
+      render();
+    });
+
+    const inDeg4 = document.getElementById('in-deg4');
+    const inX4 = document.getElementById('in-x4'), inY4 = document.getElementById('in-y4'), inZ4 = document.getElementById('in-z4');
+
+    inDeg4.addEventListener('input', () => { deg4 = Number(inDeg4.value); render(); });
+    inX4.addEventListener('input', () => { ax4 = parseFloat(inX4.value); render(); });
+    inY4.addEventListener('input', () => { ay4 = parseFloat(inY4.value); render(); });
+    inZ4.addEventListener('input', () => { az4 = parseFloat(inZ4.value); render(); });
+
+    // Visitor Feedback Box
+    document.getElementById('btn-fb').addEventListener('click', () => {
+      const name = document.getElementById('fb-name').value.trim();
+      const msg = document.getElementById('fb-msg').value.trim();
+      if (!name || !msg) return;
+      const entry = document.createElement('div');
+      entry.style.cssText = 'background:#ffffff; border:1px solid #cbd5e1; padding:6px 8px; border-radius:6px; margin-bottom:6px;';
+      entry.innerHTML = `<strong>${name}:</strong> ${msg}`;
+      document.getElementById('fb-list').prepend(entry);
+      document.getElementById('fb-name').value = '';
+      document.getElementById('fb-msg').value = '';
+    });
+
+
+    function drawGrid() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      for (let x = cx % 40; x < canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+      for (let y = cy % 40; y < canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(canvas.width - 20, cy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 20); ctx.lineTo(cx, canvas.height - 20); ctx.stroke();
+
+      if (step !== 4) {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 14px system-ui';
+        ctx.fillText('i', cx + 10, 32);
+        ctx.fillText('-i', cx + 10, canvas.height - 24);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px system-ui';
+        ctx.fillText('1', cx + scale - 4, cy + 16);
+        ctx.fillText('2', cx + scale * 2 - 4, cy + 16);
+        ctx.fillText('-1', cx - scale - 8, cy + 16);
+      }
+    }
+
+    function render() {
+      drawGrid();
+
+      if (step === 1) {
+        const px = cx + a * scale, py = cy - b * scale;
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+
+        document.getElementById('read-a').textContent = a.toFixed(2);
+        document.getElementById('read-b').textContent = b.toFixed(2);
+        document.getElementById('read-za').textContent = a.toFixed(2);
+        document.getElementById('read-zb').textContent = b.toFixed(2);
+      }
+
+      if (step === 2) {
+        const r = scale * 1.4, rad = deg2 * Math.PI / 180;
+        const cosV = Math.cos(rad), sinV = Math.sin(rad);
+        const px = cx + cosV * r, py = cy - sinV * r;
+
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, cy); ctx.stroke();
+        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+
+        document.getElementById('read-deg2').textContent = `${deg2}°`;
+        document.getElementById('read-cos2').textContent = cosV.toFixed(2);
+        document.getElementById('read-sin2').textContent = sinV.toFixed(2);
+      }
+
+      if (step === 3) {
+        const cupR = scale * 1.35;
+        const rad = deg3 * Math.PI / 180;
+        const ux = Math.cos(rad), uy = -Math.sin(rad);
+
+        // Cup Rim Circle
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, cupR, 0, Math.PI * 2); ctx.stroke();
+
+        // Center Target Dot
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+        // Radius line showing cup rotation angle
+        const rimX = cx + ux * cupR, rimY = cy + uy * cupR;
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(rimX, rimY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Moving Dot Position (starts outside at 1.18 * cupR, slides to 0)
+        const dotR = cupR * dotDistFactor;
+        const dx = cx + ux * dotR, dy = cy + uy * dotR;
+
+        if (subStep3 === 1) {
+          // Separating Tangent Line through the dot against the circle
+          const tx = -uy, ty = ux;
+          const lineLen = 85;
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(dx - tx * lineLen, dy - ty * lineLen);
+          ctx.lineTo(dx + tx * lineLen, dy + ty * lineLen);
+          ctx.stroke();
+
+          // Two-sided dot (Red = inward facing cup, Blue = outward facing away)
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath(); ctx.arc(dx, dy, 13, rad + Math.PI / 2, rad + (3 * Math.PI) / 2); ctx.fill();
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath(); ctx.arc(dx, dy, 13, rad - Math.PI / 2, rad + Math.PI / 2); ctx.fill();
+
+          // Live Angle Labels for both sides
+          ctx.font = 'bold 12px system-ui';
+          ctx.fillStyle = '#e11d48';
+          ctx.fillText(`In: ${deg3}°`, dx - ux * 58 - 20, dy - uy * 58);
+          ctx.fillStyle = '#2563eb';
+          ctx.fillText(`Out: ${deg3}°`, dx + ux * 24 - 18, dy + uy * 24);
+        } else if (subStep3 === 2) {
+          // Dot slides into center & combines both angles into 2*theta
+          ctx.fillStyle = dotDistFactor > 0.05 ? '#7c3aed' : '#059669';
+          ctx.beginPath(); ctx.arc(dx, dy, 14, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+          ctx.fillStyle = '#059669';
+          ctx.font = 'bold 13px system-ui';
+          ctx.fillText(`${deg3}° + ${deg3}° = ${deg3 * 2}°`, dx + 20, dy - 14);
+        } else {
+          // Single dot outside the circle following theta
+          ctx.fillStyle = '#2563eb';
+          ctx.beginPath(); ctx.arc(dx, dy, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 12px system-ui';
+          ctx.fillText(`θ = ${deg3}°`, dx + 14, dy + 4);
+        }
+
+        // Update Left Window Readouts
+        document.getElementById('read-deg3').textContent = `${deg3}°`;
+        document.getElementById('read-in3').textContent = `${deg3}°`;
+        document.getElementById('read-out3').textContent = `${deg3}°`;
+        document.getElementById('read-sum3').textContent = `${deg3 * 2}°`;
+        document.getElementById('read-half3').textContent = `${(deg3 / 2).toFixed(1)}°`;
+      }
+	          if (step === 4) {
+        // 1. Normalize positive axis (x, y, z)
+        let len = Math.hypot(ax4, ay4, az4);
+        if (len < 0.001) { ax4 = 0.6; ay4 = 0.6; az4 = 0.6; len = Math.hypot(ax4, ay4, az4); }
+        const ux = ax4 / len, uy = ay4 / len, uz = az4 / len;
+
+        // 2. Target Quaternion (Line A)
+        const halfRad = (deg4 * Math.PI / 180) / 2;
+        const qw = Math.cos(halfRad);
+        const sinH = Math.sin(halfRad);
+        const qx = ux * sinH, qy = uy * sinH, qz = uz * sinH;
+
+        // 3. Builder Quaternion (Line B) — unlocks piece by piece!
+        const bw = subStep4 >= 1 ? qw : 0;
+        const bx = subStep4 >= 2 ? qx : 0;
+        const by = subStep4 >= 3 ? qy : 0;
+        const bz = subStep4 >= 4 ? qz : 0;
+
+        // Isometric-style projection tilted toward the camera so (+x, +y, +z) faces front
+        const origin = { x: cx - 35, y: cy + 55 };
+        const R = 165; // Radius of the positive sphere octant
+
+        function proj3D(x, y, z) {
+          // +x points front-left, +z points front-right, +y points up
+          const sx = origin.x + (z - x) * 0.78 * R;
+          const sy = origin.y - (y * 0.88 - (x + z) * 0.34) * R;
+          return { x: sx, y: sy };
+        }
+
+        // Draw Positive Octant Axes (+X, +Y, +Z)
+        const oPt = proj3D(0, 0, 0);
+        const xEnd = proj3D(1.15, 0, 0);
+        const yEnd = proj3D(0, 1.15, 0);
+        const zEnd = proj3D(0, 0, 1.15);
+
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+        [xEnd, yEnd, zEnd].forEach((pt) => {
+          ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+        });
+
+        ctx.fillStyle = '#475569'; ctx.font = 'bold 12px system-ui';
+        ctx.fillText('+X (i)', xEnd.x - 34, xEnd.y + 14);
+        ctx.fillText('+Y (j)', yEnd.x - 14, yEnd.y - 8);
+        ctx.fillText('+Z (k)', zEnd.x + 6, zEnd.y + 12);
+
+        // Draw Quarter-Sphere Boundary Arcs (XY, YZ, XZ planes) + Latitude Grid
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.8;
+        for (let plane = 0; plane < 3; plane++) {
+          ctx.beginPath();
+          for (let i = 0; i <= 24; i++) {
+            const t = (i / 24) * (Math.PI / 2);
+            const c = Math.cos(t), s = Math.sin(t);
+            const p = plane === 0 ? proj3D(c, s, 0) : plane === 1 ? proj3D(0, c, s) : proj3D(c, 0, s);
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+
+        // Subtle curved latitude lines on the octant surface
+        ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 1;
+        [0.35, 0.7].forEach((h) => {
+          const rSlice = Math.sqrt(1 - h * h);
+          ctx.beginPath();
+          for (let i = 0; i <= 20; i++) {
+            const t = (i / 20) * (Math.PI / 2);
+            const p = proj3D(Math.cos(t) * rSlice, h, Math.sin(t) * rSlice);
+            i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        });
+
+        // Target Line A (Blue) — points to your target orientation in the positive octant
+        const tipA = proj3D(ux, uy, uz);
+        ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(tipA.x, tipA.y); ctx.stroke();
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(tipA.x, tipA.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 12px system-ui';
+        ctx.fillText('Target (Line A)', tipA.x + 10, tipA.y - 6);
+
+        // Builder Line B (Orange) — starts at (0,0,0) and builds up piece-by-piece
+        if (subStep4 >= 1) {
+          // Normalize active components for visual direction, scaled by active completeness
+          const bLen = Math.hypot(bx, by, bz);
+          let tipB;
+          if (bLen < 0.001) {
+            // Piece 1 (cos only): anchored at origin (0,0,0) with scalar pulse ring
+            tipB = oPt;
+            ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(oPt.x, oPt.y, 12 * qw + 4, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            // Pulls incrementally along X -> XY -> XYZ until landing directly on Target A!
+            const scaleProg = bLen / sinH; // grows from partial pull to 1.0 (full sphere radius)
+            tipB = proj3D((bx / bLen) * scaleProg, (by / bLen) * scaleProg, (bz / bLen) * scaleProg);
+          }
+
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.5; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(oPt.x, oPt.y); ctx.lineTo(tipB.x, tipB.y); ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath(); ctx.arc(tipB.x, tipB.y, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText(subStep4 === 4 ? 'Line B (Locked!)' : 'Builder (Line B)', tipB.x + 10, tipB.y + 14);
+        }
+
+        // Update Left Window Readouts
+        document.getElementById('read-deg4').textContent = `${deg4}°`;
+        document.getElementById('lbl-x4').textContent = ax4.toFixed(1);
+        document.getElementById('lbl-y4').textContent = ay4.toFixed(1);
+        document.getElementById('lbl-z4').textContent = az4.toFixed(1);
+
+        document.getElementById('read-qw').textContent = qw.toFixed(2);
+        document.getElementById('read-qx').textContent = qx.toFixed(2);
+        document.getElementById('read-qy').textContent = qy.toFixed(2);
+        document.getElementById('read-qz').textContent = qz.toFixed(2);
+
+        document.getElementById('read-qb').textContent =
+          `${bw.toFixed(2)} + ${bx.toFixed(2)}i + ${by.toFixed(2)}j + ${bz.toFixed(2)}k`;
+      }
+
+
+    }
+  </script>
+</body>
+</html>
