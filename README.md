@@ -2,7 +2,7 @@
 
 This is an interactive visual guide for understaning quaternions more intuitively.
 
-Try the Interactive Visualizer: https://github.io
+Try the Interactive Visualizer: [https://github.io](https://scoperogers.github.io/quaternion-visualizer/)
 
 ## How It Works
 1. **Complex Coordinates (a + bi):** Shows and explains the purpose of a + bi and how it works through simple (x, y) inputs.
